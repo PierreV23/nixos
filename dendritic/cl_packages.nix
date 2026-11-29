@@ -34,6 +34,7 @@ let
 
       #@ terminal multiplexer
       screen
+      tmux
 
       #@ storage
       ncdu
