@@ -79,7 +79,7 @@ if [[ "$TERM" == "xterm-kitty" ]]; then
     }
 
     ksh() {
-        command kitty +kitten ssh "$@" -t 'TERM=xterm-256color ZDOTDIR=$HOME/.pierrev23-stuff exec $HOME/.pierrev23-stuff/.zsh-bin/zsh'
+        command kitty +kitten ssh "$@" -t 'TERM=xterm-256color ZDOTDIR=$HOME/.pierrev23-stuff exec $HOME/.pierrev23-stuff/zsh/bin/zsh'
     }
 
     compdef ks=ssh
@@ -89,29 +89,59 @@ fi
 # Setup portable zsh environment on a remote host
 ksh-prepare() {
     local host="$1"
-    local cache="$HOME/.cache/zsh-static"
+    local cache="$HOME/.cache/ksh-static"
     local remote_dir=".pierrev23-stuff"
+    [[ -z "$host" ]] && echo "Usage: ksh-prepare <host>" && return 1
 
-    [[ -z "$host" ]] && echo "Usage: setup-remote-zsh <host>" && return 1
+    # single static binaries: name -> tarball containing an executable called <name>
+    local -A bins=(
+      atuin  https://github.com/atuinsh/atuin/releases/latest/download/atuin-x86_64-unknown-linux-musl.tar.gz
+      zoxide https://github.com/ajeetdsouza/zoxide/releases/download/v0.10.0/zoxide-0.10.0-x86_64-unknown-linux-musl.tar.gz
+      fzf    https://github.com/junegunn/fzf/releases/download/v0.74.5/fzf-0.74.5-linux_amd64.tar.gz
+    )
 
-    if [[ ! -f "$cache" ]]; then
-        echo "Downloading static zsh..."
-        local tmp=$(mktemp -d)
-        wget -qO- https://github.com/romkatv/zsh-bin/releases/download/v3.0.1/zsh-5.8-linux-x86_64.tar.gz | tar xz -C "$tmp"
-        mkdir -p "$(dirname "$cache")"
-        mv "$tmp/zsh-5.8-linux-x86_64/bin/zsh" "$cache"
-        rm -rf "$tmp"
+    mkdir -p "$cache/bin"
+    local name tmp
+
+    # zsh: keep the whole tree, the binary needs share/zsh (add-zsh-hook, compinit, ...)
+    if [[ ! -x "$cache/zsh/bin/zsh" ]]; then
+      echo "Downloading static zsh..."
+      tmp=$(mktemp -d)
+      wget -qO- https://github.com/romkatv/zsh-bin/releases/download/v3.0.1/zsh-5.8-linux-x86_64.tar.gz \
+        | tar xz -C "$tmp" || { rm -rf "$tmp"; return 1; }
+      rm -rf "$cache/zsh"
+      mv "$tmp/zsh-5.8-linux-x86_64" "$cache/zsh"
+      rm -rf "$tmp"
     fi
 
-    echo "Uploading zsh binary..."
-    command ssh "$host" "mkdir -p $remote_dir/.zsh-bin"
-    command scp "$cache" "$host:$remote_dir/.zsh-bin/zsh-static"
-    command ssh "$host" "mv $remote_dir/.zsh-bin/zsh-static $remote_dir/.zsh-bin/zsh && chmod +x $remote_dir/.zsh-bin/zsh"
+    for name in ${(k)bins}; do
+      [[ -x "$cache/bin/$name" ]] && continue
+      echo "Downloading static $name..."
+      tmp=$(mktemp -d)
+      wget -qO- "$bins[$name]" | tar xz -C "$tmp" || { rm -rf "$tmp"; return 1; }
+      cp "$(find "$tmp" -type f -name "$name" -perm -u+x | head -n1)" "$cache/bin/$name"
+      rm -rf "$tmp"
+    done
 
-    echo "Uploading config..."
-    command scp "$HOME/.zshrc.portable" "$host:$remote_dir/.zshrc"
+    # copy nix-store files as plain writable files, so tar doesn't need -h
+    rm -rf "$cache/plugins" "$cache/.zshrc"
+    cp -rL --no-preserve=mode "$HOME/.local/share/ksh/plugins" "$cache/plugins"
+    cp -L --no-preserve=mode "$HOME/.zshrc.portable" "$cache/.zshrc"
 
-    echo "Done. Connect with: ssh $host"
+    echo "Uploading..."
+    # Only zsh/ bin/ plugins/ .zshrc are replaced; history and the zoxide db are left alone.
+    tar -czf - -C "$cache" zsh bin plugins .zshrc \
+      | command ssh "$host" "set -e
+          mkdir -p $remote_dir && cd $remote_dir
+          rm -rf .incoming && mkdir .incoming
+          tar -xzf - -C .incoming
+          rm -rf zsh bin plugins .zsh-bin
+          mv .incoming/zsh .incoming/bin .incoming/plugins .
+          mv -f .incoming/.zshrc .zshrc
+          rmdir .incoming
+          cd zsh && ./share/zsh/5.8/scripts/relocate" || return 1
+    
+    echo "Done. Connect with: ksh $host"
 }
 compdef ksh-prepare=ssh
 

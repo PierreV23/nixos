@@ -65,6 +65,10 @@
 
       # deploy portable zshrc so setup-remote-zsh can scp it
       home.file.".zshrc.portable".source = ./.zshrc.portable;
+      home.file.".local/share/ksh/plugins/zsh-syntax-highlighting".source =
+        "${pkgs.zsh-syntax-highlighting}/share/zsh-syntax-highlighting";
+      home.file.".local/share/ksh/plugins/zsh-autosuggestions".source =
+        "${pkgs.zsh-autosuggestions}/share/zsh-autosuggestions";
 
       # add zsh-completions package
       home.packages = [ pkgs.zsh-completions ];

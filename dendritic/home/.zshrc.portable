@@ -86,3 +86,12 @@ alias ll='ls -lh'
 alias la='ls -lah'
 alias ..='cd ..'
 alias ...='cd ../..'
+
+path=("$ZDOTDIR/bin" "$ZDOTDIR/zsh/bin" $path)
+
+export _ZO_DATA_DIR="$ZDOTDIR/zoxide"
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
+(( $+commands[atuin] ))  && eval "$(atuin init zsh)"
+
+source "$ZDOTDIR/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh"
+source "$ZDOTDIR/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"  # keep last
