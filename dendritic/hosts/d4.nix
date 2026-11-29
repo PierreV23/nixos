@@ -12,6 +12,8 @@ in
       ../../hosts/d4/hardware-configuration.nix
       flakeCfg.modules.nixos.memory
       flakeCfg.modules.nixos.auto-cleanup
+      flakeCfg.modules.nixos.cl_packages
+      flakeCfg.modules.nixos.ssh-server
     ];
   };
 }
