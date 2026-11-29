@@ -146,7 +146,7 @@
           ];
         };
 
-        inherit (dendritic.nixosConfigurations) e14g7 r7game-wsl;
+        inherit (dendritic.nixosConfigurations) e14g7 r7game-wsl d4;
 
       };
     };
