@@ -28,7 +28,7 @@
     # }))
     python313
     virt-viewer # Connect to my libvirt VMs using 'Spice'
-    libreoffice-stable # Office suite
+    libreoffice # Office suite
     bc # Command like calculator
     datamash # Transposing data in terminal
     openssl # For checking connection accesisability and certification checks

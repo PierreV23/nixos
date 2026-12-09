@@ -5,7 +5,7 @@
     {
       home.packages = with pkgs; [
         # libreoffice stable
-        libreoffice-stable
+        libreoffice
 
         # moonlight client to connect to soonshine server (HQ screenshare)
         moonlight-qt
